@@ -8915,6 +8915,17 @@
     return true !== n.has(i) && true !== n.has(r) && (n.add(i), n.add(r), true);
   }
   var hd = Object.freeze({ __proto__: null, BoxGeometry: ks, CapsuleGeometry: uu, CircleGeometry: du, ConeGeometry: mu, CylinderGeometry: pu, DodecahedronGeometry: gu, EdgesGeometry: Mu, ExtrudeGeometry: Ku, IcosahedronGeometry: Qu, LatheGeometry: hu, OctahedronGeometry: td, PlaneGeometry: ha, PolyhedronGeometry: fu, RingGeometry: ed, ShapeGeometry: nd, SphereGeometry: id, TetrahedronGeometry: rd, TorusGeometry: sd, TorusKnotGeometry: ad, TubeGeometry: od, WireframeGeometry: ld });
+  var ud = class extends ts {
+    static get type() {
+      return "ShadowMaterial";
+    }
+    constructor(t2) {
+      super(), this.isShadowMaterial = true, this.color = new Kr(0), this.transparent = true, this.fog = true, this.setValues(t2);
+    }
+    copy(t2) {
+      return super.copy(t2), this.color.copy(t2.color), this.fog = t2.fog, this;
+    }
+  };
   var pd = class extends ts {
     static get type() {
       return "MeshStandardMaterial";
@@ -9610,7 +9621,7 @@
   var VIEW_W = 980;
   var VIEW_H = 600;
   var DURATION = 20;
-  var PAGE = { w: 760, h: 484, pad: 28, thick: 18 };
+  var PAGE = { w: 760, h: 484, pad: 28 };
   var INNER = { w: PAGE.w - PAGE.pad * 2, h: PAGE.h - PAGE.pad * 2 };
   var UNIT = 0.01;
   var LAYOUTS = [
@@ -9661,9 +9672,9 @@
   renderer.setClearColor(15986922, 1);
   var scene = new rc();
   scene.background = new Kr(15986922);
-  var camera = new ba(-4.9, 4.9, 3, -3, 0.1, 40);
+  var camera = new ba(-5.35, 5.35, 3.28, -3.28, 0.1, 40);
   camera.position.set(2.1, 7.6, 4.4);
-  camera.lookAt(0, 0.1, 0);
+  camera.lookAt(0, 0.12, 0);
   scene.add(new ep(16774894, 13351086, 0.78));
   var key = new mp(16774376, 1.55);
   key.position.set(-3.2, 7.4, 3.8);
@@ -9684,14 +9695,14 @@
   var rim = new mp(16775410, 0.35);
   rim.position.set(0.2, 3.2, -4.2);
   scene.add(rim);
-  var page = new Bs(
-    new ks(PAGE.w * UNIT, PAGE.thick * UNIT, PAGE.h * UNIT),
-    new pd({ color: 14996420, roughness: 0.66, metalness: 0 })
+  var ground = new Bs(
+    new ha(18, 18),
+    new ud({ opacity: 0.22 })
   );
-  page.position.y = PAGE.thick * UNIT / 2;
-  page.receiveShadow = true;
-  page.castShadow = true;
-  scene.add(page);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = 0;
+  ground.receiveShadow = true;
+  scene.add(ground);
   function goldEnvironment() {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -9787,8 +9798,12 @@
   function lerp(a, b, t2) {
     return a + (b - a) * t2;
   }
-  function smooth(t2) {
-    return t2 * t2 * (3 - 2 * t2);
+  function clamp01(t2) {
+    return Math.max(0, Math.min(1, t2));
+  }
+  function easeInOutCubic(t2) {
+    const x = clamp01(t2);
+    return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
   }
   function compact(rect) {
     const w2 = Math.min(72, Math.max(36, rect.w * 0.22));
@@ -9821,24 +9836,24 @@
     const from = LAYOUTS[i];
     const to2 = LAYOUTS[j2];
     if (local < 0.36) return from.map((rect) => ({ ...rect }));
-    const phase = (local - 0.36) / 0.64;
+    const phase = easeInOutCubic((local - 0.36) / 0.64);
     return from.map((rect, idx) => {
       const target = to2[idx];
       const fromSmall = compact(rect);
       const toSmall = compact(target);
       const fromLane = lane(idx, rect);
-      if (phase < 0.16) return mixRect(rect, fromSmall, smooth(phase / 0.16));
-      if (phase < 0.34) return mixRect(fromSmall, fromLane, smooth((phase - 0.16) / 0.18));
+      if (phase < 0.16) return mixRect(rect, fromSmall, phase / 0.16);
+      if (phase < 0.34) return mixRect(fromSmall, fromLane, (phase - 0.16) / 0.18);
       if (phase < 0.62) {
         const start = { x: fromSmall.x, y: fromLane.y, w: fromSmall.w, h: fromSmall.h };
         const end = { x: toSmall.x, y: fromLane.y, w: toSmall.w, h: toSmall.h };
-        return mixRect(start, end, smooth((phase - 0.34) / 0.28));
+        return mixRect(start, end, (phase - 0.34) / 0.28);
       }
       if (phase < 0.82) {
         const start = { x: toSmall.x, y: fromLane.y, w: toSmall.w, h: toSmall.h };
-        return mixRect(start, toSmall, smooth((phase - 0.62) / 0.2));
+        return mixRect(start, toSmall, (phase - 0.62) / 0.2);
       }
-      return mixRect(toSmall, target, smooth((phase - 0.82) / 0.18));
+      return mixRect(toSmall, target, (phase - 0.82) / 0.18);
     });
   }
   function placeBlocks(timeSec) {
@@ -9852,7 +9867,7 @@
       mesh.scale.set(w2, h, d2);
       const cx = (PAGE.pad + rect.x + rect.w / 2 - PAGE.w / 2) * UNIT;
       const cz = (PAGE.pad + rect.y + rect.h / 2 - PAGE.h / 2) * UNIT;
-      mesh.position.set(cx, PAGE.thick * UNIT + h / 2, cz);
+      mesh.position.set(cx, h / 2, cz);
     });
   }
   window.renderAt = function renderAt(timeSec) {
@@ -9862,7 +9877,7 @@
   function composite() {
     bctx.fillStyle = "#f3f0ea";
     bctx.fillRect(0, 0, BANNER_W, BANNER_H);
-    bctx.drawImage(renderer.domElement, 1188, 22, VIEW_W, VIEW_H);
+    bctx.drawImage(renderer.domElement, 1188, 20, VIEW_W, VIEW_H);
     bctx.globalAlpha = 0.45;
     bctx.drawImage(grain, 0, 0);
     bctx.globalAlpha = 1;
